@@ -266,12 +266,15 @@ class SolveThread(QtCore.QThread):
 
     @override
     def run(self) -> None:
-        builder = CallProblemBuilderImpl(self.project)
-        builder.apply_constraints([AvailabilityConstraint()])
-        builder.apply_constraints(self.project.constraints)
-        builder.set_objectives(self.project.objectives)
-        result = self._get_solve_result(builder.solve())
-        self.done_signal.emit(result)
+        try:
+            builder = CallProblemBuilderImpl(self.project)
+            builder.apply_constraints([AvailabilityConstraint()])
+            builder.apply_constraints(self.project.constraints)
+            builder.set_objectives(self.project.objectives)
+            result = self._get_solve_result(builder.solve())
+            self.done_signal.emit(result)
+        except Exception as e:
+            self.done_signal.emit(SolveResult(str(e)))
 
     def _get_solve_result(self, result: Solution | str) -> SolveResult:
         if isinstance(result, Solution):
