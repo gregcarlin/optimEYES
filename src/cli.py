@@ -6,6 +6,7 @@ import argparse
 
 from optimization.call_problem_impl import CallProblemBuilderImpl
 from optimization.availability import AvailabilityConstraint, AvailabilityObjective
+from optimization.linear_problem import PulpSolutionResult
 from structs.output_mode import OutputMode
 from structs.resident import Resident
 from structs.project import Project
@@ -187,7 +188,7 @@ def main() -> None:
     if args.output == OutputMode.INTERACTIVE:
         print("Solving for base result")
     base_result = builder.solve()
-    if isinstance(base_result, str):
+    if isinstance(base_result, PulpSolutionResult):
         print(f"Unable to find optimal solution with status: {base_result}")
         # Re-run with soft availability, see if it can identify any scheduling conflicts
         print(f"Attempting to identify the problem")
@@ -198,7 +199,7 @@ def main() -> None:
         debug_builder.apply_constraints(project.constraints)
         debug_builder.set_objectives([AvailabilityObjective()])
         debug_result = debug_builder.solve()
-        if isinstance(debug_result, str):
+        if isinstance(debug_result, PulpSolutionResult):
             print("Unable to generate hints for failed attempt, you're on your own")
         else:
             violations = debug_result.get_availability_violations()

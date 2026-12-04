@@ -1,5 +1,6 @@
 from typing import Optional, Mapping, Sequence
 
+from enum import IntEnum
 import pulp as pulp
 
 """
@@ -10,16 +11,31 @@ Variable = pulp.LpVariable
 VariableLike = pulp.LpVariable | pulp.LpAffineExpression | int
 
 
+class PulpSolutionResult(IntEnum):
+    SUCCESS = 0
+    # found something, but timed out before determining if optimal
+    TIMEOUT_FEASIBLE = 1
+    # timed out, haven't found anything yet
+    TIMEOUT_INFEASIBLE = 2
+    # definitely not feasible
+    INFEASIBLE = 3
+    UNKNOWN = 4
+
 class PulpSolution:
     def __init__(self, solved_problem: pulp.LpProblem) -> None:
-        assert solved_problem.status != pulp.const.LpStatusNotSolved
         self.problem = solved_problem
 
-    def was_successful(self) -> bool:
-        return self.problem.status == pulp.const.LpStatusOptimal
-
-    def get_status(self) -> str:
-        return pulp.LpStatus[self.problem.status]
+    def outcome(self) -> PulpSolutionResult:
+        if self.problem.sol_status == pulp.const.LpStatusOptimal:
+            return PulpSolutionResult.SUCCESS
+        elif self.problem.sol_status == pulp.const.LpSolutionIntegerFeasible:
+            return PulpSolutionResult.TIMEOUT_FEASIBLE
+        elif self.problem.status == pulp.const.LpStatusNotSolved:
+            return PulpSolutionResult.TIMEOUT_INFEASIBLE
+        elif self.problem.status == pulp.const.LpStatusInfeasible:
+            return PulpSolutionResult.INFEASIBLE
+        else:
+            return PulpSolutionResult.UNKNOWN
 
     def get_variables(self) -> Mapping[str, float]:
         return {v.name: v.varValue for v in self.problem.variables()}  # pyright: ignore
@@ -82,7 +98,7 @@ class PulpProblem:
     def add_constraint(self, constraint) -> None:
         self.constraint_fns.append(constraint)
         if self.debug_infeasibility:
-            if not self._solve_impl().was_successful():
+            if self._solve_impl().outcome() != PulpSolutionResult.SUCCESS:
                 raise ValueError("Problem is infeasible with constraint")
 
     def _get_decision_vars(self, var_name: str, count: int) -> Sequence[Variable]:
@@ -140,7 +156,7 @@ class PulpProblem:
         options = []
         if self.seed is not None:
             options = [f"RandomS {self.seed}"]
-        lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, options=options))
+        lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=60, options=options))
         return PulpSolution(lp_problem)
 
 

@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from optimization.call_problem_impl import CallProblemBuilderImpl
 from optimization.solution import Solution
 from optimization.availability import AvailabilityConstraint
+from optimization.linear_problem import PulpSolutionResult
 from structs.project import Project
 from structs.resident import Resident
 
@@ -89,7 +90,7 @@ class TestBase(unittest.TestCase):
         builder.apply_constraints([AvailabilityConstraint()])
         return builder
 
-    def assert_solution(self, solution: Solution | str, result_spec: str) -> None:
+    def assert_solution(self, solution: Solution | PulpSolutionResult, result_spec: str) -> None:
         expected_result = TestBase._parse_spec(result_spec)
         self.assertIsInstance(solution, Solution)
         solution = cast(Solution, solution)

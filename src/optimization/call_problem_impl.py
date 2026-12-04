@@ -13,6 +13,7 @@ from structs.project import Project
 from structs.resident import Resident
 from optimization.linear_problem import (
     PulpProblem,
+    PulpSolutionResult,
     Variable,
     VariableLike,
 )
@@ -275,10 +276,11 @@ class CallProblemBuilderImpl(CallProblemBuilder):
         objective = combine_objectives(self, objective_hierarchy)
         self.problem.set_objective(objective)
 
-    def solve(self) -> Solution | str:
+    def solve(self) -> Solution | PulpSolutionResult:
         solution = self.problem.solve()
-        if not solution.was_successful():
-            return solution.get_status()
+        outcome = solution.outcome()
+        if outcome != PulpSolutionResult.SUCCESS:
+            return outcome
 
         return Solution(
             solution.get_objective_value(),

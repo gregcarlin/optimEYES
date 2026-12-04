@@ -17,6 +17,7 @@ from optimization.solution import Solution
 from optimization.metric import SummaryMetric, ResidentMetric, DetailMetric
 from optimization.constraint import ConstraintRegistry
 from optimization.objective import ObjectiveRegistry
+from optimization.linear_problem import PulpSolutionResult
 from dateutil import Weekday
 from typeutil import none_throws
 from gui.table import TableWidget, SectionHeaderWidget, AddOrEditWidget, AddNewWidget
@@ -276,11 +277,11 @@ class SolveThread(QtCore.QThread):
         except Exception as e:
             self.done_signal.emit(SolveResult(str(e)))
 
-    def _get_solve_result(self, result: Solution | str) -> SolveResult:
+    def _get_solve_result(self, result: Solution | PulpSolutionResult) -> SolveResult:
         if isinstance(result, Solution):
             # Success!
             return SolveResult(result)
-        else:
+        elif result == PulpSolutionResult.INFEASIBLE:
             # Failure, re-solve with availability as an objective to determine why
             debug_builder = CallProblemBuilderImpl(self.project)
             debug_builder.apply_constraints(self.project.constraints)
@@ -288,7 +289,7 @@ class SolveThread(QtCore.QThread):
             debug_result = debug_builder.solve()
             if isinstance(debug_result, Solution):
                 violations = debug_result.get_availability_violations()
-                if violations == []:
+                if violations == {}:
                     return SolveResult(
                         f"Solver returned {result}, and the secondary solver couldn't help :("
                     )
@@ -299,7 +300,7 @@ class SolveThread(QtCore.QThread):
                     residents_str = ", ".join(residents)
                     messages.append(f"{date:%a %m-%d}: {residents_str}")
                 return SolveResult(message + ", ".join(messages))
-            elif result == "Infeasible" and debug_result == "Infeasible":
+            elif result == PulpSolutionResult.INFEASIBLE and debug_result == PulpSolutionResult.INFEASIBLE:
                 return SolveResult(
                     "Even ignoring availability, these constraints are completely unsolvable."
                 )
@@ -307,6 +308,12 @@ class SolveThread(QtCore.QThread):
                 return SolveResult(
                     f"Solver returned {result}, and the secondary solver failed with: {debug_result}"
                 )
+        elif result == PulpSolutionResult.TIMEOUT_FEASIBLE:
+            return SolveResult("Solver found a feasible but unoptimal result. Try increasing the timeout in the json file and trying again.")
+        elif result == PulpSolutionResult.TIMEOUT_INFEASIBLE:
+            return SolveResult("Solver timed out before finding anything. You can try increasing the timeout in the json file, but more likely your availability, constraints, and/or objectives are too difficult.")
+        else:
+            return SolveResult(f"Solver returned {result}")
 
 
 class ResultSummary(QtWidgets.QWidget):
