@@ -291,9 +291,9 @@ class SolveThread(QtCore.QThread):
                 violations = debug_result.get_availability_violations()
                 if violations == {}:
                     return SolveResult(
-                        f"Solver returned {result}, and the secondary solver couldn't help :("
+                        f"Solver returned {result.name}, and the secondary solver couldn't help :( Try removing constraints."
                     )
-                message = f"Solver returned {result}. Hint (may not be accurate): Try checking the schedule around the following days and/or residents: "
+                message = f"Solver returned {result.name}. Hint (may not be accurate): Try checking the schedule around the following days and/or residents: "
                 messages = []
                 for day, residents in violations.items():
                     date = self.project.start_date + timedelta(days=day)
@@ -306,14 +306,14 @@ class SolveThread(QtCore.QThread):
                 )
             else:
                 return SolveResult(
-                    f"Solver returned {result}, and the secondary solver failed with: {debug_result}"
+                    f"Solver returned {result.name}, and the secondary solver failed with: {debug_result}"
                 )
         elif result == PulpSolutionResult.TIMEOUT_FEASIBLE:
             return SolveResult("Solver found a feasible but unoptimal result. Try increasing the timeout in the json file and trying again.")
         elif result == PulpSolutionResult.TIMEOUT_INFEASIBLE:
             return SolveResult("Solver timed out before finding anything. You can try increasing the timeout in the json file, but more likely your availability, constraints, and/or objectives are too difficult.")
         else:
-            return SolveResult(f"Solver returned {result}")
+            return SolveResult(f"Solver returned {result.name}")
 
 
 class ResultSummary(QtWidgets.QWidget):
