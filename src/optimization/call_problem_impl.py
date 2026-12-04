@@ -34,6 +34,7 @@ class CallProblemBuilderImpl(CallProblemBuilder):
             minimize=True,
             debug_infeasibility=debug_infeasibility,
             seed=project.seed,
+            timeout=project.timeout,
         )
 
         self.num_days = len(next(iter(project.availability)).availability)

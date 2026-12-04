@@ -53,6 +53,7 @@ class PulpProblem:
         minimize: bool = True,
         debug_infeasibility: bool = False,
         seed: int | None = None,
+        timeout: int = 0,
     ) -> None:
         self.name = name
         self.minimize = minimize
@@ -61,6 +62,7 @@ class PulpProblem:
         self.objective_fn = None
         self.constraint_fns = []
         self.seed = seed
+        self.timeout = timeout
         self.var_name_index = -1
 
     def get_var_name_index(self) -> int:
@@ -156,7 +158,10 @@ class PulpProblem:
         options = []
         if self.seed is not None:
             options = [f"RandomS {self.seed}"]
-        lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=60, options=options))
+        if self.timeout <= 0:
+            lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, options=options))
+        else:
+            lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=self.timeout, options=options))
         return PulpSolution(lp_problem)
 
 

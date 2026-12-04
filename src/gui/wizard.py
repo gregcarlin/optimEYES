@@ -517,6 +517,7 @@ class BlockPage(QWizardPage):
             availability=list(availability),
             coverage=coverage,
             seed=random.randrange(2147483647),
+            timeout=30,
             constraints=[],
             objectives=[],
         )

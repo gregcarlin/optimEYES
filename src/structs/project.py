@@ -17,6 +17,7 @@ class Project(ProjectInfo):
     availability: list[Resident]
     coverage: list[str]
     seed: int
+    timeout: int
     constraints: list[SerializableConstraint]
     objectives: list[SerializableObjective]
 
@@ -54,6 +55,7 @@ class Project(ProjectInfo):
         coverage = data["coverage"]
 
         seed = int(data["seed"])
+        timeout = int(data.get("timeout", 30))
 
         constraint_registry = ConstraintRegistry()
         constraints = [
@@ -74,6 +76,7 @@ class Project(ProjectInfo):
             availability,
             coverage,
             seed,
+            timeout,
             constraints,
             objectives,
         )
@@ -101,6 +104,7 @@ class Project(ProjectInfo):
                 "availability": [r.serialize() for r in self.availability],
                 "coverage": self.coverage,
                 "seed": self.seed,
+                "timeout": self.timeout,
                 "constraints": [
                     {"name": c.get_name(), "data": c.serialize()}
                     for c in self.constraints

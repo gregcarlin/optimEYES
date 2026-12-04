@@ -82,6 +82,7 @@ class TestBase(unittest.TestCase):
             ],
             coverage=[""] * num_days,
             seed=12345,
+            timeout=0,
             constraints=[],
             objectives=[],
         )
