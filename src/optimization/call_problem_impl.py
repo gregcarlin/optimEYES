@@ -202,12 +202,10 @@ class CallProblemBuilderImpl(CallProblemBuilder):
             result[resident] = []
             for i in range(len(days_for_resident) - n):
                 var = self.problem.new_binary_variable(f"q{n}_{resident}_{i}")
-                var_slack = self.problem.new_continuous_variable(
-                    f"q{n}_{resident}_{i}_cont", 0, 0.9
-                )
+                self.problem.add_constraint(var <= days_for_resident[i])
+                self.problem.add_constraint(var <= days_for_resident[i + n])
                 self.problem.add_constraint(
-                    0.5 * days_for_resident[i] + 0.5 * days_for_resident[i + n]
-                    == var + var_slack
+                    var >= days_for_resident[i] + days_for_resident[i + n] - 1
                 )
                 result[resident].append(var)
         self.qns[n] = result
