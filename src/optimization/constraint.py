@@ -420,6 +420,121 @@ class ConstrainWeekdayConstraint(SerializableConstraint):
         return constraints
 
 
+class ConstrainWeekendsConstraint(SerializableConstraint):
+    def __init__(
+        self,
+        minimum: int,
+        limit: int,
+        pgys: dict[int, bool],
+        enabled: bool = True,
+    ) -> None:
+        self.minimum = minimum
+        self.limit = limit
+        self.pgys = pgys
+        self.enabled = enabled
+
+    @staticmethod
+    @override
+    def get_name() -> str:
+        return "constrain_weekends"
+
+    @staticmethod
+    @override
+    def human_name() -> str:
+        return "Constrain weekends"
+
+    @staticmethod
+    @override
+    def default(project: ProjectInfo) -> Constraint:
+        min_pgy = project.get_min_pgy()
+        max_pgy = project.get_max_pgy()
+        return ConstrainWeekendsConstraint(
+            5, 10, {pgy: False for pgy in range(min_pgy, max_pgy + 1)}
+        )
+
+    @staticmethod
+    @override
+    def deserialize(data: dict[str, Any]) -> Constraint:
+        pgys = {int(k): bool(v) for k, v in data["pgys"].items()}
+        enabled = bool(data["enabled"])
+        return ConstrainWeekendsConstraint(
+            int(data["min"]),
+            int(data["limit"]),
+            pgys,
+            enabled,
+        )
+
+    @override
+    def serialize(self) -> dict[str, Any]:
+        return {
+            "min": self.minimum,
+            "limit": self.limit,
+            "pgys": {k: 1 if v else 0 for k, v in self.pgys.items()},
+            "enabled": 1 if self.enabled else 0,
+        }
+
+    @override
+    def fields(
+        self, project: ProjectInfo
+    ) -> tuple[IntField, IntField, MultiCheckField]:
+        return (
+            IntField(self.minimum, "Minimum"),
+            IntField(self.limit, "Maximum"),
+            MultiCheckField({str(k): v for k, v in self.pgys.items()}, name="For PGYs"),
+        )
+
+    @override
+    @staticmethod
+    def from_fields(
+        fields: tuple[IntField, IntField, MultiCheckField],
+    ) -> SerializableConstraint:
+        pgys = {int(k): v for k, v in fields[2].value.items()}
+        return ConstrainWeekendsConstraint(fields[0].value, fields[1].value, pgys)
+
+    @override
+    def description(self) -> str:
+        base = f"Constrain weekends between {self.minimum} and {self.limit}"
+        set_for = [str(k) for k, v in self.pgys.items() if v]
+        if set_for == []:
+            return base
+        elif len(set_for) == 1:
+            return base + " for PGY " + set_for[0]
+        else:
+            return base + " for PGYs " + ", ".join(set_for)
+
+    @override
+    def get_constraints(self, builder: CallProblemBuilder) -> list[pulp.LpConstraint]:
+        pgys = [pgy for pgy, v in self.pgys.items() if v]
+        if pgys == []:
+            # Nothing selected means everything selected
+            pgys = list(self.pgys.keys())
+        pgys = set(pgys)
+
+        constraints: list[pulp.LpConstraint] = []
+
+        residents = builder.get_residents()
+        for name, resident in residents.items():
+            if resident.pgy not in pgys:
+                continue
+            weekend_tuples = builder.get_vars_for_weekends(name)
+            weekends_worked = []
+            for weekend in weekend_tuples:
+                match weekend:
+                    case None, sunday:
+                        worked = sunday
+                    case saturday, None:
+                        worked = saturday
+                    case saturday, sunday:
+                        worked = saturday + sunday
+                weekends_worked.append(worked)
+
+            count = var_sum(weekends_worked)
+            constraints.append(count >= self.minimum)
+            constraints.append(count <= self.limit)
+
+        return constraints
+
+
 class LimitWeekdayForResidentConstraint(SerializableConstraint):
     def __init__(
         self, weekday: Weekday, limit: int, resident: str, enabled: bool = True
@@ -1070,6 +1185,7 @@ class ConstraintRegistry:
                 DistributeDayOfWeekConstraint,
                 DistributeWeekendsConstraint,
                 ConstrainWeekdayConstraint,
+                ConstrainWeekendsConstraint,
                 LimitWeekdayForResidentConstraint,
                 SetMinimumForDaysOfWeekForResidentConstraint,
                 NoAdjacentWeekendsConstraint,
