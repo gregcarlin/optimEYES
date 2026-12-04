@@ -15,7 +15,7 @@ OPTIONS = {
 
 setup(
     app=APP,
-    data_files=DATA_FILES, # pyright: ignore
+    data_files=DATA_FILES,  # pyright: ignore
     options={"py2app": OPTIONS},
     setup_requires=["py2app"],
     name="OptimEYES",

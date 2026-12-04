@@ -300,7 +300,10 @@ class SolveThread(QtCore.QThread):
                     residents_str = ", ".join(residents)
                     messages.append(f"{date:%a %m-%d}: {residents_str}")
                 return SolveResult(message + ", ".join(messages))
-            elif result == PulpSolutionResult.INFEASIBLE and debug_result == PulpSolutionResult.INFEASIBLE:
+            elif (
+                result == PulpSolutionResult.INFEASIBLE
+                and debug_result == PulpSolutionResult.INFEASIBLE
+            ):
                 return SolveResult(
                     "Even ignoring availability, these constraints are completely unsolvable."
                 )
@@ -309,9 +312,13 @@ class SolveThread(QtCore.QThread):
                     f"Solver returned {result.name}, and the secondary solver failed with: {debug_result}"
                 )
         elif result == PulpSolutionResult.TIMEOUT_FEASIBLE:
-            return SolveResult("Solver found a feasible but unoptimal result. Try increasing the timeout in the json file and trying again.")
+            return SolveResult(
+                "Solver found a feasible but unoptimal result. Try increasing the timeout in the json file and trying again."
+            )
         elif result == PulpSolutionResult.TIMEOUT_INFEASIBLE:
-            return SolveResult("Solver timed out before finding anything. You can try increasing the timeout in the json file, but more likely your availability, constraints, and/or objectives are too difficult.")
+            return SolveResult(
+                "Solver timed out before finding anything. You can try increasing the timeout in the json file, but more likely your availability, constraints, and/or objectives are too difficult."
+            )
         else:
             return SolveResult(f"Solver returned {result.name}")
 

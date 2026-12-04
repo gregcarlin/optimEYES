@@ -21,6 +21,7 @@ class PulpSolutionResult(IntEnum):
     INFEASIBLE = 3
     UNKNOWN = 4
 
+
 class PulpSolution:
     def __init__(self, solved_problem: pulp.LpProblem) -> None:
         self.problem = solved_problem
@@ -161,7 +162,9 @@ class PulpProblem:
         if self.timeout <= 0:
             lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, options=options))
         else:
-            lp_problem.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=self.timeout, options=options))
+            lp_problem.solve(
+                pulp.PULP_CBC_CMD(msg=False, timeLimit=self.timeout, options=options)
+            )
         return PulpSolution(lp_problem)
 
 
