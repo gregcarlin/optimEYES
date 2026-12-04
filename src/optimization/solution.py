@@ -136,7 +136,7 @@ class Solution:
 
     def print(
         self,
-        mode: OutputMode,
+        mode: OutputMode = OutputMode.LIST,
     ) -> None:
         if mode == OutputMode.LIST:
             print(
